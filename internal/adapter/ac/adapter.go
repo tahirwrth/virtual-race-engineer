@@ -4,7 +4,9 @@ package ac
 // translate stream data to desired TelemetryFrame format
 import (
 	"bytes"
+	"context"
 	"encoding/binary"
+	"fmt"
 	"net"
 	"time"
 	"virtual-race-engineer/internal/model"
@@ -50,4 +52,40 @@ func toUniversal(raw rtCarInfo) model.TelemetryFrame {
 			float64(raw.SlipRatio[3]),
 		},
 	}
+}
+
+func (a *Adapter) Stream(ctx context.Context) (<-chan model.TelemetryFrame, error) {
+	udpAddr, err := net.ResolveUDPAddr("udp", a.addr)
+	if err != nil {
+		return nil, err
+	}
+
+	conn, err := net.DialUDP("udp", nil, udpAddr)
+	if err != nil {
+		return nil, err
+	}
+
+	// handshake
+	if err := sendOp(conn, opHandshake); err != nil {
+		conn.Close()
+		return nil, err
+	}
+
+	conn.SetReadDeadline(time.Now().Add(5 * time.Second))
+	resp := make([]byte, 408)
+	if _, err := conn.Read(resp); err != nil {
+		conn.Close()
+		return nil, fmt.Errorf("No response from AC: %w", err)
+	}
+
+	// subscribe
+	if err := sendOp(conn, opSubscribeUpdate); err != nil {
+		conn.Close()
+		return nil, err
+	}
+	conn.SetReadDeadline(time.Time{})
+
+	out := make(chan model.TelemetryFrame, 128)
+
+	// to-do: make goroutine to ingest udp stream without blocking
 }
