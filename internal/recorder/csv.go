@@ -6,6 +6,9 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strconv"
+	"time"
+	"virtual-race-engineer/internal/model"
 )
 
 type CSVRecorder struct {
@@ -13,6 +16,7 @@ type CSVRecorder struct {
 	writer *csv.Writer
 }
 
+// all headings / categories of data in telemetry frame
 var header = []string{
 	"timestamp", "source",
 	"speed", "lat_g", "lon_g", "yaw_rate",
@@ -41,7 +45,39 @@ func NewCSVRecorder(path string) (*CSVRecorder, error) {
 	return &CSVRecorder{file: file, writer: writer}, nil
 }
 
-// add write func
+func (wr *CSVRecorder) Write(frame model.TelemetryFrame) error {
+	f64 := func(v float64) string { return strconv.FormatFloat(v, 'f', 6, 64) }
+
+	// all data from TelemetryFrame in row
+	row := []string{
+		frame.Timestamp.Format(time.RFC3339Nano),
+		frame.Source,
+		f64(frame.Speed),
+		f64(frame.LateralG),
+		f64(frame.LongitudinalG),
+		f64(frame.YawRate),
+		f64(frame.Throttle),
+		f64(frame.Brake),
+		f64(frame.Clutch),
+		f64(frame.Steering),
+		strconv.Itoa(frame.Gear),
+		f64(frame.RPM),
+		f64(frame.WheelSlipRatio[0]),
+		f64(frame.WheelSlipRatio[1]),
+		f64(frame.WheelSlipRatio[2]),
+		f64(frame.WheelSlipRatio[3]),
+		f64(frame.TyreCoreTemp[0]),
+		f64(frame.TyreCoreTemp[1]),
+		f64(frame.TyreCoreTemp[2]),
+		f64(frame.TyreCoreTemp[3]),
+		f64(frame.BrakeTemp[0]),
+		f64(frame.BrakeTemp[1]),
+		f64(frame.BrakeTemp[2]),
+		f64(frame.BrakeTemp[3]),
+	}
+
+	return wr.writer.Write(row)
+}
 
 func (cr *CSVRecorder) Close() error {
 	cr.writer.Flush()
