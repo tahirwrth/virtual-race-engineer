@@ -1,6 +1,11 @@
 package csv
 
 import (
+	"context"
+	"encoding/csv"
+	"fmt"
+	"io"
+	"os"
 	"strconv"
 	"time"
 	"virtual-race-engineer/internal/model"
@@ -10,7 +15,7 @@ import (
 
 type Adapter struct {
 	path  string
-	speed float64 // change playback speed i.e.,  1 = normal, 0 is super speed
+	speed float64 // change playback speed i.e.,  1 = normal, <1 is faster
 }
 
 func newAdapter(path string, speed float64) *Adapter {
@@ -47,4 +52,61 @@ func parseRow(row []string) (model.TelemetryFrame, error) {
 		TyreCoreTemp:   [4]float64{parseF(16), parseF(17), parseF(18), parseF(19)},
 		BrakeTemp:      [4]float64{parseF(20), parseF(21), parseF(22), parseF(23)},
 	}, nil
+}
+
+func (a *Adapter) Stream(ctx context.Context) (<-chan model.TelemetryFrame, error) {
+	file, err := os.Open(a.path)
+	if err != nil {
+		return nil, fmt.Errorf("failed to open CSV file: %w", err)
+	}
+
+	reader := csv.NewReader(file)
+	out := make(chan model.TelemetryFrame)
+
+	go func() {
+		defer close(out)
+		defer file.Close()
+
+		var previousTime time.Time
+
+		for {
+			row, err := reader.Read()
+			if err == io.EOF {
+				return
+			}
+			if err != nil {
+				return
+			}
+
+			frame, err := parseRow(row)
+			if err != nil {
+				continue
+			}
+
+			// scale replay speed so it matches 60hz reporting speed
+			if a.speed > 0 && !previousTime.IsZero() {
+				diff := frame.Timestamp.Sub(previousTime)
+				if diff > 0 {
+					sleep := time.Duration(float64(diff) / a.speed)
+					timer := time.NewTimer(sleep)
+
+					select {
+					case <-ctx.Done():
+						timer.Stop()
+						return
+					case <-timer.C:
+					}
+				}
+			}
+			previousTime = frame.Timestamp
+
+			select {
+			case <-ctx.Done():
+				return
+			case out <- frame:
+			}
+		}
+	}()
+
+	return out, nil
 }
