@@ -62,8 +62,8 @@ func main() {
 
 	fmt.Println("Streaming TelemetryFrames. CTRL+C to stop.")
 
-	// live data reading of a few vehicle parameters
-
+	// live or replay data reading of a few vehicle parameters
+	// add telemetry frame number to every log
 	count := 0
 	for frame := range frames {
 		if record != nil {
