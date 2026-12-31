@@ -2,8 +2,10 @@ package main
 
 import (
 	"context"
-	"fmt"
+	"virtual-race-engineer/internal/model"
 	"virtual-race-engineer/internal/recorder"
+
+	"github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
 // App struct
@@ -24,7 +26,25 @@ func (a *App) startup(ctx context.Context) {
 	a.ctx = ctx
 }
 
-// Greet returns a greeting for the given name
-func (a *App) Greet(name string) string {
-	return fmt.Sprintf("Hello %s, It's show time!", name)
+func (a *App) startSource(src model.Source) string {
+	streamCtx, cancel := context.WithCancel(a.ctx)
+	frames, err := src.Stream(streamCtx)
+	if err != nil {
+		cancel()
+		return "Error: " + err.Error()
+	}
+	a.cancelFunc = cancel
+
+	go func() {
+		for frame := range frames {
+			if a.recorder != nil {
+				_ = a.recorder.Write(frame)
+			}
+
+			runtime.EventsEmit(a.ctx, "telemetry", frame)
+		}
+		runtime.EventsEmit(a.ctx, "status", "Stopped")
+	}()
+
+	return "Streaming"
 }
