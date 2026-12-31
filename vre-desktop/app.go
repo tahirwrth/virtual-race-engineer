@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"sync"
 	"virtual-race-engineer/internal/adapter/ac"
 	"virtual-race-engineer/internal/adapter/csv"
 	"virtual-race-engineer/internal/model"
@@ -13,6 +14,7 @@ import (
 // App struct
 type App struct {
 	ctx        context.Context
+	mu         sync.Mutex
 	cancelFunc context.CancelFunc
 	recorder   *recorder.CSVRecorder
 }
@@ -35,13 +37,17 @@ func (a *App) startSource(src model.Source) string {
 		cancel()
 		return "Error: " + err.Error()
 	}
+	a.mu.Lock()
 	a.cancelFunc = cancel
+	a.mu.Unlock()
 
 	go func() {
 		for frame := range frames {
+			a.mu.Lock()
 			if a.recorder != nil {
 				_ = a.recorder.Write(frame)
 			}
+			a.mu.Unlock()
 
 			runtime.EventsEmit(a.ctx, "telemetry", frame)
 		}
@@ -52,10 +58,12 @@ func (a *App) startSource(src model.Source) string {
 }
 
 func (a *App) StopStream() {
+	a.mu.Lock()
 	if a.cancelFunc != nil {
 		a.cancelFunc()
 		a.cancelFunc = nil
 	}
+	a.mu.Unlock()
 }
 
 // Func to record frames to CSV
@@ -76,11 +84,16 @@ func (a *App) StartRecording() string {
 	if err != nil {
 		return "Error: " + err.Error()
 	}
+
+	a.mu.Lock()
 	a.recorder = recorder
+	a.mu.Unlock()
 	return "Recording to " + path
 }
 
 func (a *App) StopRecording() string {
+	a.mu.Lock()
+	defer a.mu.Unlock()
 	if a.recorder != nil {
 		_ = a.recorder.Close()
 		a.recorder = nil
