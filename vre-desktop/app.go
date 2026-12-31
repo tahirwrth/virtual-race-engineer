@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"virtual-race-engineer/internal/adapter/ac"
+	"virtual-race-engineer/internal/adapter/csv"
 	"virtual-race-engineer/internal/model"
 	"virtual-race-engineer/internal/recorder"
 
@@ -92,4 +93,20 @@ func (a *App) StopRecording() string {
 func (a *App) StartAC(address string) string {
 	a.stopStream()
 	return a.startSource(ac.NewAdapter(address))
+}
+
+// replay CSV file of telemetry
+// Windows dialog to select file
+func (a *App) Replay(speed float64) string {
+	path, err := runtime.OpenFileDialog(a.ctx, runtime.OpenDialogOptions{
+		Title: "Select Telemetry to Replay",
+		Filters: []runtime.FileFilter{
+			{DisplayName: "CSV Files (*.csv)", Pattern: "*.csv"},
+		},
+	})
+	if err != nil || path == "" {
+		return "Cancelled"
+	}
+	a.stopStream()
+	return a.startSource(csv.NewAdapter(path, speed))
 }
