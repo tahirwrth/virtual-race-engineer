@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"virtual-race-engineer/internal/adapter/ac"
 	"virtual-race-engineer/internal/model"
 	"virtual-race-engineer/internal/recorder"
 
@@ -76,4 +77,19 @@ func (a *App) StartRecording() string {
 	}
 	a.recorder = recorder
 	return "Recording to " + path
+}
+
+func (a *App) StopRecording() string {
+	if a.recorder != nil {
+		_ = a.recorder.Close()
+		a.recorder = nil
+		return "Recording Saved"
+	}
+	return "Not recorded"
+}
+
+// start Assetto Corsa connection
+func (a *App) StartAC(address string) string {
+	a.stopStream()
+	return a.startSource(ac.NewAdapter(address))
 }
