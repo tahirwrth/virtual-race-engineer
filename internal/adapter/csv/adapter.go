@@ -18,7 +18,7 @@ type Adapter struct {
 	speed float64 // change playback speed i.e.,  1 = normal, <1 is faster
 }
 
-func newAdapter(path string, speed float64) *Adapter {
+func NewAdapter(path string, speed float64) *Adapter {
 	return &Adapter{path: path, speed: speed}
 }
 
