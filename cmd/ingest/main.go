@@ -63,9 +63,17 @@ func main() {
 	fmt.Println("Streaming TelemetryFrames. CTRL+C to stop.")
 
 	// live data reading of a few vehicle parameters
+
+	count := 0
 	for frame := range frames {
-		fmt.Printf("\r[%s] Speed: %5.1f m/s | LatG: %+5.2fg | LongG: %+5.2fg | Throttle: %3.0f%% | Brake: %3.0f%% | Gear: %2d",
-			frame.Source, frame.Speed, frame.LateralG, frame.LongitudinalG, frame.Throttle*100, frame.Brake*100, frame.Gear)
+		if record != nil {
+			if err := record.Write(frame); err != nil {
+				log.Fatalf("Failed to write CSV recording: %v", err)
+			}
+		}
+		count++
+		fmt.Printf("\r[%s] #%d | Speed: %5.1f m/s | LatG: %+5.2fg | LongG: %+5.2fg | Throttle: %3.0f%% | Brake: %3.0f%% | Gear: %2d",
+			frame.Source, count, frame.Speed, frame.LateralG, frame.LongitudinalG, frame.Throttle*100, frame.Brake*100, frame.Gear)
 	}
 
 	fmt.Println("\nStream closed.")
