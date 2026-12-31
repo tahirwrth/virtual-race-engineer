@@ -3,11 +3,14 @@ package main
 import (
 	"context"
 	"fmt"
+	"virtual-race-engineer/internal/recorder"
 )
 
 // App struct
 type App struct {
-	ctx context.Context
+	ctx        context.Context
+	cancelFunc context.CancelFunc
+	recorder   *recorder.CSVRecorder
 }
 
 // NewApp creates a new App application struct
