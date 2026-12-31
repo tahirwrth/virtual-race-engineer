@@ -48,3 +48,32 @@ func (a *App) startSource(src model.Source) string {
 
 	return "Streaming"
 }
+
+func (a *App) stopStream() {
+	if a.cancelFunc != nil {
+		a.cancelFunc()
+		a.cancelFunc = nil
+	}
+}
+
+// Func to record frames to CSV
+// Windows save dialog for clean interface
+func (a *App) StartRecording() string {
+	path, err := runtime.SaveFileDialog(a.ctx, runtime.SaveDialogOptions{
+		Title:           "Save Telemetry Recording",
+		DefaultFilename: "session.csv",
+		Filters: []runtime.FileFilter{
+			{DisplayName: "CSV Files (*.csv)", Pattern: "*.csv"},
+		},
+	})
+	if err != nil || path == "" {
+		return "Cancelled"
+	}
+
+	recorder, err := recorder.NewCSVRecorder(path)
+	if err != nil {
+		return "Error: " + err.Error()
+	}
+	a.recorder = recorder
+	return "Recording to " + path
+}
