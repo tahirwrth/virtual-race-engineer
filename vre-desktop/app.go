@@ -51,7 +51,7 @@ func (a *App) startSource(src model.Source) string {
 	return "Streaming"
 }
 
-func (a *App) stopStream() {
+func (a *App) StopStream() {
 	if a.cancelFunc != nil {
 		a.cancelFunc()
 		a.cancelFunc = nil
@@ -91,7 +91,7 @@ func (a *App) StopRecording() string {
 
 // start Assetto Corsa connection
 func (a *App) StartAC(address string) string {
-	a.stopStream()
+	a.StopStream()
 	return a.startSource(ac.NewAdapter(address))
 }
 
@@ -107,6 +107,6 @@ func (a *App) Replay(speed float64) string {
 	if err != nil || path == "" {
 		return "Cancelled"
 	}
-	a.stopStream()
+	a.StopStream()
 	return a.startSource(csv.NewAdapter(path, speed))
 }
